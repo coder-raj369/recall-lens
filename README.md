@@ -306,7 +306,8 @@ What changed:
 What the vehicle checks still show:
 
 - **A base name can claim a different model.** Most of the 69 "covered" answers for unlisted vehicles come from a base name: an "Escape PHEV" is matched by a recall of the "Escape". That is right when the maker lists one name for every version and a false alarm when the versions differ (a Range Rover Evoque is not a Range Rover); the rules prefer the false alarm.
-- **Makes are matched as written.** "Chevy" and "Mercedes" are not recognized as Chevrolet and Mercedes-Benz, so those questions skip the exact lookup and rely on search and on the model name.
+
+Fixed after launch: **make nicknames.** "Chevy", "VW", "Mercedes", "Harley" and "Range Rover" now count as Chevrolet, Volkswagen, Mercedes-Benz, Harley-Davidson and Land Rover. Before, a nickname skipped the exact lookup: of 300 listed vehicles asked about by nickname, 9 were answered "no match" and 6 "not affected"; now all 300 are answered "covered". On 284 nickname questions about model years no recall lists, "covered" answers rose from 48 to 58, all from the base-name matching described above, as the same questions get with the make in full.
 
 **Latency** with the lookup in place: 7.4 checks/s alone (0.11 s median, 0.33 s p95), 18.4 at four concurrent (0.21 / 0.32 s) and 20.2 at eight (0.40 / 0.50 s), with no errors. Retrieval takes 0.20 s at the median, up from 0.17 s.
 

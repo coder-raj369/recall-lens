@@ -195,6 +195,24 @@ def test_verify_asks_about_the_closest_recall_for_a_bare_description(conn):
     assert nodes.verify(services)(coded)["verdicts"][0]["verdict"] == UNDETERMINED
 
 
+def test_a_make_given_by_nickname_names_the_make():
+    from recall_lens.agents import verify as rules_verifier
+
+    def text(query):
+        return nodes.facts({"text": query}).text
+
+    assert text("2019 Chevy Silverado 1500") == "2019 Chevy Silverado 1500\nCHEVROLET"
+    assert text("VW Jetta or Range Rover Sport").splitlines()[1:] == ["VOLKSWAGEN", "LAND ROVER"]
+    assert text("2021 Mercedes-Benz GLC 300") == "2021 Mercedes-Benz GLC 300"  # already in full
+    assert text("Chevyball toy") == "Chevyball toy"  # a whole word only
+    silverado = rules_verifier.parse_scope(
+        "Recall", "", [("brand", "CHEVROLET")], ["CHEVROLET SILVERADO 1500 (2019)"]
+    )
+    known = nodes.facts({"text": "2019 Chevy Silverado 1500"})
+    named = rules_verifier.named_models([silverado], known)
+    assert rules_verifier.covers_vehicle(silverado, known, named)  # so the exact lookup finds it
+
+
 def vehicle_verdicts(query, *lists):
     """The rules' verdicts on recalls that list these vehicles."""
     from recall_lens.agents.verify import parse_scope

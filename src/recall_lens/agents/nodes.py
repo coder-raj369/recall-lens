@@ -183,7 +183,7 @@ def facts(state: CheckState) -> rules_verifier.Facts:
     return rules_verifier.Facts(
         codes=frozenset(state.get("codes", [])) | {v for k, v in pairs if k != "brand"},
         typed={kind: frozenset(values) for kind, values in typed.items()},
-        text=state.get("text", ""),
+        text=rules_verifier.with_makes(state.get("text", "")),
         brands=frozenset(v for k, v in pairs if k == "brand"),
     )
 

@@ -32,7 +32,6 @@ Every change is gated. CI replays the verification step on all 300 recorded case
 
 - **Photos are the weakest input**, right on 67% of held-out cases. When OCR misreads the one code that distinguishes a unit ("CCA0558" for CCA06582), search never finds the notice. Photos with nothing legible need visual search, which is not built.
 - **A base name can claim a different model.** An "Escape PHEV" is shown recalls of the "Escape". That is right when the maker lists one name for every version and a false alarm when it does not. The rules prefer the false alarm.
-- **Makes are matched as written.** "Chevy" is not Chevrolet, so those questions fall back on search.
 - **Email alerts have not met a real mail server.** The watchlist re-checks watched products and emails new matches; it is tested with a stand-in server and was dry-run on the real corpus.
 - **One agency is missing.** USDA FSIS blocks automated clients, so meat and poultry recalls are not covered.
 

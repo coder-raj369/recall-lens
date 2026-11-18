@@ -303,6 +303,25 @@ def _compact(text: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", text.upper())
 
 
+# Recall lists name a vehicle's make in full; people often use a nickname.
+MAKE_NICKNAMES = {
+    "CHEVY": "CHEVROLET",
+    "VW": "VOLKSWAGEN",
+    "MERCEDES": "MERCEDES-BENZ",
+    "HARLEY": "HARLEY-DAVIDSON",
+    "RANGE ROVER": "LAND ROVER",
+}
+
+
+def with_makes(text: str) -> str:
+    """The text plus the full name of each make it gives by nickname ("Chevy" adds CHEVROLET)."""
+    plain = _plain(text)
+    makes = [
+        m for nick, m in MAKE_NICKNAMES.items() if f" {nick} " in plain and _plain(m) not in plain
+    ]
+    return "\n".join([text, *makes])
+
+
 def _vehicle_matches(scope: Scope, facts: Facts) -> list[Vehicle]:
     """Affected vehicles the user named; short or numeric model names ("1500") need the make.
 
