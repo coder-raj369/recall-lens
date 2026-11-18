@@ -22,11 +22,16 @@ from recall_lens.perception.read import Reading, normalize
 from recall_lens.retrieval import search as retrieval
 
 
-def _read_photo(photo: str) -> Reading:
+def _read_photo(photo: str) -> Reading | None:
+    """What the models read in the photo, or None when the photo itself cannot be opened."""
     from recall_lens.perception.image import load
     from recall_lens.perception.read import read
 
-    return read(load(photo))
+    try:
+        image = load(photo)
+    except OSError:  # missing file, not an image, failed download
+        return None
+    return read(image)  # model errors propagate: a retake cannot fix them
 
 
 @dataclass
@@ -34,7 +39,7 @@ class Services:
     """What the nodes need from the outside world; tests swap these for fakes."""
 
     conn: psycopg.Connection | None = None
-    read_photo: Callable[[str], Reading] = _read_photo
+    read_photo: Callable[[str], Reading | None] = _read_photo
     search: Callable[..., list[retrieval.Hit]] = retrieval.search
     lookups: bool = True  # resolve barcodes (Open Food Facts) and VINs (NHTSA vPIC)
     candidates: int = 5  # recalls checked per request
@@ -48,10 +53,10 @@ def perceive(services: Services):
 
         try:
             reading = services.read_photo(state["photo"])
-        except OSError:  # missing file, not an image, failed download
-            return {"photo_error": "The photo could not be opened."}
         finally:
             release_models()  # retrieval loads bge-m3 next; together they overflow 8 GB
+        if reading is None:
+            return {"photo_error": "The photo could not be opened."}
         if not (reading.codes or re.search(r"[A-Za-z]{3}", reading.text)):  # "O" is not a reading
             return {"photo_error": "No text could be read from the photo."}
         return {

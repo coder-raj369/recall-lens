@@ -48,22 +48,42 @@ def test_perceive_reads_the_photo_and_builds_a_focused_query(monkeypatch):
     assert update["photo_query"].startswith("KICHLER LIGHTING LLC 29F2369A-108184 43115BK")
 
 
-def test_perceive_reports_photos_it_cannot_use(monkeypatch):
+def test_perceive_reports_photos_it_cannot_use(monkeypatch, tmp_path):
     pytest.importorskip("PIL")
     import recall_lens.perception as perception
 
     monkeypatch.setattr(perception, "release_models", lambda: None)
-
-    def missing(photo):
-        raise FileNotFoundError(photo)
+    not_an_image = tmp_path / "label.jpg"
+    not_an_image.write_text("not an image")
 
     blank = Reading(texts=("",), identifiers=frozenset(), codes=frozenset())
     stray = Reading(texts=("O",), identifiers=frozenset(), codes=frozenset())
-    readings = [(missing, "could not be opened"), (lambda photo: blank, "No text"),
-                (lambda photo: stray, "No text")]  # fmt: skip
+    readings = [(nodes.Services.read_photo, "could not be opened"),  # the default reader
+                (lambda photo: blank, "No text"), (lambda photo: stray, "No text")]  # fmt: skip
     for read, error in readings:
-        update = nodes.perceive(nodes.Services(read_photo=read))({"photo": "label.jpg"})
+        update = nodes.perceive(nodes.Services(read_photo=read))({"photo": str(not_an_image)})
         assert list(update) == ["photo_error"] and error in update["photo_error"]
+
+
+def test_perceive_does_not_blame_the_photo_for_model_failures(monkeypatch, tmp_path):
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    import recall_lens.perception as perception
+    from recall_lens.perception import read
+
+    released = []
+    monkeypatch.setattr(perception, "release_models", lambda: released.append(True))
+
+    def incomplete_snapshot(image):  # huggingface_hub raises a FileNotFoundError subclass
+        raise FileNotFoundError("incomplete snapshot")
+
+    monkeypatch.setattr(read, "read", incomplete_snapshot)
+    photo = tmp_path / "label.png"
+    Image.new("RGB", (8, 8)).save(photo)
+    with pytest.raises(FileNotFoundError, match="incomplete snapshot"):  # a retake cannot fix it
+        nodes.perceive(nodes.Services())({"photo": str(photo)})
+    assert released
 
 
 def test_retrieve_passes_codes_and_returns_plain_candidates(conn):
